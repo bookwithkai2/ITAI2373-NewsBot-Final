@@ -31,8 +31,26 @@ All components are orchestrated by `NewsBot2System` in `src/newsbot_system.py`; 
 | XL-Sum (BBC News in English, Spanish, French, Portuguese with reference summaries) | multilingual analysis, ROUGE evaluation |
 
 ## Results
-Results are produced by the notebooks when run in Google Colab; see `data/results/` and notebook 07's
-evaluation summary.
+All results below come from the notebooks as run in Google Colab (T4 GPU) and saved to this repository with their outputs.
+
+| Area | Metric | Result |
+|:---|:---|:---|
+| Classification (BBC, 400 test articles) | accuracy / macro F1 / calibration error | 0.980 / 0.980 / 0.076 |
+| | flagged for review / accuracy when confident | 3.8% / 99.2% |
+| Cross publisher test (HuffPost) | accuracy (confident only) / share flagged | 0.479 (0.820) / 85.9% |
+| Topic modeling | best NPMI coherence / diversity / stability | NMF, 15 topics: 0.378 / 0.947 / 0.945 |
+| Sentiment over time (2012 to 2022) | change in mean sentiment | Health -0.277, World -0.249, Sports +0.203 |
+| Knowledge graph | entities / links | 14,274 / 318,108 |
+| Summarization (XL-Sum) | ROUGE-1 / 2 / L, DistilBART | 0.223 / 0.058 / 0.160 (Lead-1: 0.187 / 0.032 / 0.139) |
+| Semantic search | precision at 10, semantic vs keyword | 1.00 vs 0.95 |
+| Language detection | full article / headline / 5 word snippet | 100% / 95.4% / 87.5% |
+| Translation (round trip chrF) | French / Portuguese / Spanish | 83.6 / 83.7 / 84.9 |
+| Conversation | intent accuracy on 34 unseen queries / edge cases handled | 85.3% / 100% |
+| Performance | batch analysis / search latency / peak memory | 0.14 s per article / 23 ms / about 5.1 GB |
+| Tests | pytest | 19 of 19 pass |
+
+Reports: [executive summary](reports/executive_summary.pdf), [technical report](reports/technical_report.pdf),
+[presentation slides](reports/presentation_slides.pdf).
 
 ## Repository structure
 ```
