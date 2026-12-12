@@ -23,7 +23,7 @@ from ..utils.helpers import Seq2SeqModel, get_logger
 
 log = get_logger("newsbot.summarizer")
 
-LENGTHS = {"brief": (1, 30, 12), "balanced": (3, 90, 40), "detailed": (5, 160, 80)}  # sentences, max_tok, min_tok
+LENGTHS = {"brief": (1, 45, 12), "balanced": (3, 90, 40), "detailed": (5, 160, 80)}  # sentences, max_tok, min_tok
 
 
 class IntelligentSummarizer:
@@ -72,8 +72,11 @@ class IntelligentSummarizer:
             if len(parts) > 1:  # condense the chunk summaries into one
                 summary = self.pipe.generate(summary, max_new_tokens=max_tok, min_new_tokens=min_tok)
             summary = re.sub(r"\s+([.,])", r"\1", summary).strip()
-            if summary and summary[-1] not in ".!?\"'" and "." in summary[:-1]:
-                summary = summary[: summary.rfind(".") + 1]  # drop a sentence cut off by the length limit
+            if summary and summary[-1] not in ".!?\"'":
+                # drop a sentence cut off by the length limit (a real sentence end, not "£3.6bn")
+                ends = [m.end() for m in re.finditer(r"(?<!\d)[.!?](?=\s|$)", summary)]
+                if ends and len(summary[:ends[-1]].split()) >= 8:
+                    summary = summary[:ends[-1]]
             return summary
         except Exception as exc:  # noqa: BLE001
             log.warning("abstractive summary failed: %s", exc)
