@@ -13,6 +13,7 @@ so the system degrades gracefully instead of failing (for example without a GPU 
 """
 from __future__ import annotations
 
+import re
 import time
 from typing import Dict, List, Optional, Sequence
 
@@ -248,7 +249,8 @@ class NewsBot2System:
             df = df[df["sentiment"] <= self.settings.sentiment_negative_threshold]
         if slots.get("entities"):
             for ent in slots["entities"]:
-                df = df[df["text"].str.contains(ent, case=False, regex=False) | df["title"].str.contains(ent, case=False, regex=False)]
+                pattern = rf"\b{re.escape(ent)}\b"  # whole words: "Mars" must not match "Marshals"
+                df = df[df["text"].str.contains(pattern, case=False, regex=True) | df["title"].str.contains(pattern, case=False, regex=True)]
         return df
 
     def _rank(self, df: pd.DataFrame, slots: Dict, k: int, semantic: bool = False) -> pd.DataFrame:
@@ -363,12 +365,14 @@ class NewsBot2System:
             return {"error": "no multilingual collection loaded"}
         langs = [l for l in slots.get("languages", []) if l != "en"] or ["es"]
         df = self.multilingual[self.multilingual["lang"].isin(langs)]
-        if slots.get("topic") and "text_en" in df:
-            topic_words = [w for w in slots["topic"].split() if w not in {"spanish", "french", "portuguese", "media", "covered", "coverage", "how"}]
-            if topic_words:
-                pattern = "|".join(topic_words)
-                hit = df[df["text_en"].str.contains(pattern, case=False, regex=True)]
-                df = hit if len(hit) else df
+        topic_words = [w for w in slots.get("topic", "").split()
+                       if w not in {"spanish", "french", "portuguese", "media", "covered", "coverage", "how", "news", "press"}]
+        if topic_words and len(df):
+            # cross-lingual ranking: an English query against articles in their original language
+            emb = self.multilingual_embedder
+            docs = (df["title"].astype(str) + ". " + df["text"].astype(str).str[:800]).tolist()
+            sims = emb.encode(docs) @ emb.encode([" ".join(topic_words)])[0]
+            df = df.assign(similarity=sims).sort_values("similarity", ascending=False)
         res = df.head(k).copy()
         if "title_en" not in res:
             res["title_en"] = [self.translator.translate_text(t, l, "en")["translation"] for t, l in zip(res["title"], res["lang"])]
