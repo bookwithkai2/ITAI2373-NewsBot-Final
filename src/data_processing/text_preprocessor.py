@@ -20,7 +20,7 @@ NEWS_STOPWORDS = {
     "said", "say", "says", "mr", "mrs", "ms", "also", "would", "could", "year", "years",
     "one", "two", "new", "told", "bbc", "news", "people", "time", "last", "first", "get",
     "make", "made", "like", "just", "many", "much", "well", "still", "way", "may", "us",
-    "use", "including", "according", "week", "day", "back", "take", "going", "set",
+    "use", "including", "according", "week", "day", "back", "take", "going", "set", "huffpost", "newsbrief",
 }
 
 CONTRACTIONS = {

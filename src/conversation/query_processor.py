@@ -32,7 +32,8 @@ LANGUAGE_WORDS = {"es": ["spanish", "español", "spain"], "fr": ["french", "fran
 FOLLOW_UP_CUES = re.compile(r"^(what about|how about|and|also|only|just|now|same|those|them|these|it)\b|"
                             r"\b(them|those|these|that one|it)\b", re.I)
 STOP_ENTITY = {"Show", "Find", "What", "Who", "How", "Compare", "Summarize", "Summarise", "Tell", "Give", "Is",
-               "Are", "Translate", "Any", "List", "Which", "News", "The", "Me", "I", "Can", "Explain", "Analyze"}
+               "Are", "Translate", "Any", "List", "Which", "News", "The", "Me", "I", "Can", "Explain", "Analyze",
+               "Spanish", "French", "Portuguese", "English", "Classify", "Help"}
 
 
 @dataclass
@@ -138,8 +139,8 @@ class QueryProcessor:
             merged.update(slots)                     # new values override, old ones carry over
             slots = merged
             # a short follow-up ("only the negative ones") keeps the previous task unless a rule fired
-            if self.context.last_intent and intent_info["source"] != "rule" and (
-                    intent_info["confidence"] < 0.75 or len(query.split()) <= 5):
+            if self.context.last_intent and intent_info["source"] != "rule" and intent_info["intent"] not in {
+                    "help", "greeting"} and (intent_info["confidence"] < 0.75 or len(query.split()) <= 5):
                 intent_info = {**intent_info, "intent": self.context.last_intent, "source": "context"}
         intent = intent_info["intent"]
         result = {"query": query, "intent": intent, "intent_confidence": intent_info["confidence"],

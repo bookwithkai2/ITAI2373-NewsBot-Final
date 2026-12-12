@@ -18,6 +18,14 @@ from ..utils.helpers import Seq2SeqModel, get_logger
 log = get_logger("newsbot.translator")
 
 
+# Language pairs without a dedicated opus-mt model use the multi-language Romance models
+MODEL_OVERRIDES = {
+    ("pt", "en"): ("Helsinki-NLP/opus-mt-ROMANCE-en", ""),
+    ("en", "pt"): ("Helsinki-NLP/opus-mt-en-ROMANCE", ">>pt_br<< "),
+    ("it", "en"): ("Helsinki-NLP/opus-mt-it-en", ""),
+}
+
+
 class Translator:
     """MarianMT translation with caching and round trip quality scores."""
 
@@ -35,7 +43,9 @@ class Translator:
             self._models[key] = None
             if self.use_transformers:
                 try:
-                    self._models[key] = Seq2SeqModel(self.template.format(src=src, tgt=tgt))
+                    name, prefix = MODEL_OVERRIDES.get((src, tgt), (self.template.format(src=src, tgt=tgt), ""))
+                    self._models[key] = Seq2SeqModel(name)
+                    self._models[key].prefix = prefix
                 except Exception as exc:  # noqa: BLE001
                     log.warning("No translation model for %s (%s)", key, str(exc)[:100])
         return self._models[key]

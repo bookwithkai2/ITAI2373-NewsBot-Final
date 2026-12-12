@@ -78,6 +78,8 @@ def build_training_data(per_template: int = 6, seed: int = 0) -> Tuple[List[str]
 
 
 RULES = [
+    (re.compile(r"^\s*(classify|categori[sz]e)\b", re.I), "classify"),
+    (re.compile(r"^\s*translate\s*:", re.I), "translate"),
     (re.compile(r"\b(translate|in (spanish|french|portuguese)|spanish|french|portuguese)\b", re.I), "translate"),
     (re.compile(r"\b(summar|tl;?dr|recap|sum up|brief me)", re.I), "summarize"),
     (re.compile(r"\b(compare|versus|vs\.?|contrast|difference between)\b", re.I), "compare"),

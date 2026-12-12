@@ -5,7 +5,11 @@ import importlib
 import logging
 import os
 from functools import lru_cache
+import warnings
 from typing import Optional
+
+warnings.filterwarnings("ignore", message=".*max_new_tokens.*")
+warnings.filterwarnings("ignore", message=".*min_new_tokens.*")
 
 _LOG_FORMAT = "%(asctime)s | %(name)s | %(levelname)s | %(message)s"
 
@@ -95,6 +99,14 @@ class Seq2SeqModel:
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = AutoModelForSeq2SeqLM.from_pretrained(model_name).to(self.device).eval()
+        try:  # we always pass max_new_tokens / min_new_tokens, so drop the model's length defaults
+            from transformers.utils import logging as hf_logging
+            hf_logging.set_verbosity_error()
+            self.model.generation_config.max_length = None
+            self.model.generation_config.min_length = 0
+        except Exception:
+            pass
+        self.prefix = ""  # target language token for multilingual MarianMT models, e.g. ">>pt_br<< "
 
     def generate(self, texts, max_new_tokens: int = 128, min_new_tokens: int = 0, num_beams: int = 4,
                  max_input_tokens: int = 1024, batch_size: int = 8, **kwargs):
@@ -102,7 +114,7 @@ class Seq2SeqModel:
         texts = [texts] if single else list(texts)
         outputs = []
         for i in range(0, len(texts), batch_size):
-            batch = self.tokenizer(texts[i:i + batch_size], return_tensors="pt", padding=True,
+            batch = self.tokenizer([self.prefix + t for t in texts[i:i + batch_size]], return_tensors="pt", padding=True,
                                    truncation=True, max_length=max_input_tokens).to(self.device)
             with self.torch.no_grad():
                 ids = self.model.generate(**batch, max_new_tokens=max_new_tokens, min_new_tokens=min_new_tokens,

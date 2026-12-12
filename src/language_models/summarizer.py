@@ -71,7 +71,10 @@ class IntelligentSummarizer:
             summary = " ".join(parts)
             if len(parts) > 1:  # condense the chunk summaries into one
                 summary = self.pipe.generate(summary, max_new_tokens=max_tok, min_new_tokens=min_tok)
-            return re.sub(r"\s+([.,])", r"\1", summary).strip()
+            summary = re.sub(r"\s+([.,])", r"\1", summary).strip()
+            if summary and summary[-1] not in ".!?\"'" and "." in summary[:-1]:
+                summary = summary[: summary.rfind(".") + 1]  # drop a sentence cut off by the length limit
+            return summary
         except Exception as exc:  # noqa: BLE001
             log.warning("abstractive summary failed: %s", exc)
             return None

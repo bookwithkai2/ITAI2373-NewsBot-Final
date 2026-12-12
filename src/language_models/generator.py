@@ -126,11 +126,12 @@ class ContentEnhancer:
             vc = articles["category"].value_counts(normalize=True)
             insights.append(f"{vc.index[0]} dominates this set ({vc.iloc[0]:.0%} of {n} articles).")
         if self.sentiment is not None:
-            sc = self.sentiment.score_many(articles[self.text_col].head(500))
+            articles = articles.sample(n=min(1500, n), random_state=0) if n > 1500 else articles
+            sc = self.sentiment.score_many(articles[self.text_col])
             neg, pos = (sc["label"] == "negative").mean(), (sc["label"] == "positive").mean()
             insights.append(f"Tone: {pos:.0%} positive, {neg:.0%} negative (mean score {sc['sentiment'].mean():+.2f}).")
             if "category" in articles and articles["category"].nunique() > 1:
-                tmp = articles.head(500).assign(s=sc["sentiment"].values)
+                tmp = articles.assign(s=sc["sentiment"].values)
                 by = tmp.groupby("category")["s"].mean().sort_values()
                 insights.append(f"Most negative coverage: {by.index[0]} ({by.iloc[0]:+.2f}); most positive: {by.index[-1]} ({by.iloc[-1]:+.2f}).")
         if self.ner is not None:

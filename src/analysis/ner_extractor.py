@@ -22,7 +22,7 @@ from ..utils.helpers import load_spacy
 
 KEY_TYPES = {"PERSON", "ORG", "GPE", "LOC", "NORP", "EVENT", "PRODUCT", "DATE", "MONEY", "WORK_OF_ART", "FAC"}
 GRAPH_TYPES = {"PERSON", "ORG", "GPE", "LOC", "EVENT", "PRODUCT", "NORP"}
-TITLE_WORDS = {"president", "minister", "chancellor", "secretary", "chief", "executive", "ceo", "chairman",
+TITLE_WORDS = {"prime", "president", "minister", "chancellor", "secretary", "chief", "executive", "ceo", "chairman",
                "director", "leader", "manager", "coach", "spokesman", "spokeswoman", "governor", "senator",
                "mayor", "king", "queen", "prince", "judge", "founder", "head", "captain", "editor", "analyst"}
 
@@ -70,11 +70,11 @@ class EntityRelationshipMapper:
     def _role_for(ent) -> Optional[str]:
         """Title before the name ("Prime Minister Tony Blair") or apposition ("Blair, the prime minister")."""
         doc = ent.doc
-        before = [t for t in doc[max(ent.start - 4, 0):ent.start] if t.text.lower() in TITLE_WORDS or
-                  (t.pos_ in {"PROPN", "NOUN"} and t.text.lower() in TITLE_WORDS)]
-        if before:
-            span = doc[before[0].i:ent.start]
-            return span.text.strip(" ,")
+        i = ent.start - 1
+        while i >= max(ent.start - 4, ent.sent.start) and doc[i].text.lower() in TITLE_WORDS and not doc[i].ent_type_:
+            i -= 1  # walk back over contiguous title words only ("Prime Minister", "chief executive")
+        if i < ent.start - 1:
+            return doc[i + 1:ent.start].text.strip(" ,")
         for tok in ent.root.children:
             if tok.dep_ == "appos":
                 words = {w.text.lower() for w in tok.subtree}

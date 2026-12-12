@@ -47,7 +47,7 @@ class LanguageDetector:
     def detect_language(self, text: str) -> Dict:
         """Best language with confidence, alternatives and a reliability flag."""
         text = str(text or "").strip()
-        if len(re.findall(r"\w+", text)) < 2:
+        if len(re.findall(r"[^\W\d_]{2,}", text)) < 2:  # at least two alphabetic words
             return {"language": "unknown", "confidence": 0.0, "alternatives": [], "reliable": False,
                     "method": "none", "note": "text too short"}
         candidates: Dict[str, float] = {}

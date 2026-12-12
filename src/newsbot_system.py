@@ -101,7 +101,7 @@ class NewsBot2System:
 
     # ------------------------------------------------------------------ build
     def build(self, labeled: pd.DataFrame, dated: Optional[pd.DataFrame] = None,
-              multilingual: Optional[pd.DataFrame] = None, graph_sample: int = 800) -> "NewsBot2System":
+              multilingual: Optional[pd.DataFrame] = None, graph_sample: int = 2500) -> "NewsBot2System":
         """Train the classifier on ``labeled`` (BBC), and index labeled + dated articles for search and chat."""
         labeled = labeled.copy()
         labeled["processed"] = self._timed("preprocess", self.pre.preprocess_many, labeled["text"])
@@ -121,7 +121,11 @@ class NewsBot2System:
 
         self._timed("topics", self.topics.fit_transform, corpus["processed"])
         corpus["topic"] = self.topics.doc_topics.argmax(axis=1)
-        gs = corpus.sample(n=min(graph_sample, len(corpus)), random_state=self.settings.random_state)
+        # every labelled (BBC) article plus a sample of dated items, so key relationships are complete
+        n_bbc = len(labeled)
+        extra = corpus.iloc[n_bbc:].sample(n=min(max(graph_sample - n_bbc, 0), len(corpus) - n_bbc),
+                                           random_state=self.settings.random_state)
+        gs = pd.concat([corpus.iloc[:n_bbc], extra])
         self._timed("knowledge_graph", self.ner.build_knowledge_graph, gs["text"], gs.index)
         self._timed("search_index", self.search.encode_documents, corpus)
         self.enhancer = ContentEnhancer(corpus, self.ner, self.search, self.sentiment)
@@ -247,9 +251,9 @@ class NewsBot2System:
                 df = df[df["text"].str.contains(ent, case=False, regex=False) | df["title"].str.contains(ent, case=False, regex=False)]
         return df
 
-    def _rank(self, df: pd.DataFrame, slots: Dict, k: int) -> pd.DataFrame:
+    def _rank(self, df: pd.DataFrame, slots: Dict, k: int, semantic: bool = False) -> pd.DataFrame:
         topic = slots.get("topic")
-        if topic and not slots.get("categories") and not slots.get("entities") and len(df):
+        if topic and len(df) and (semantic or (not slots.get("categories") and not slots.get("entities"))):
             ranked = self.search.semantic_search(topic, top_k=len(self.corpus), expand=False)
             ranked = ranked[ranked.index.isin(df.index)]
             return ranked.head(k)
@@ -307,7 +311,7 @@ class NewsBot2System:
                 emos = pd.DataFrame([self.sentiment.emotions(t) for t in df["text"].head(100)]).mean()
                 out["top_emotion"] = emos.idxmax() if emos.max() > 0 else None
                 return out
-            ranked = self._rank(df, slots, k if intent == "search" else max(k, 6))
+            ranked = self._rank(df, slots, k if intent == "search" else max(k, 6), semantic=intent == "summarize")
             if intent == "summarize":
                 if not len(ranked):
                     return {}

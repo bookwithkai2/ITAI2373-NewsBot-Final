@@ -99,7 +99,9 @@ class CrossLingualAnalyzer:
     @staticmethod
     def distinctive_terms(df: pd.DataFrame, text_col: str = "text_en", lang_col: str = "language", n: int = 8) -> Dict[str, List[str]]:
         """Most distinctive translated terms per language edition (what each audience reads about)."""
-        vec = TfidfVectorizer(stop_words="english", max_features=8000, min_df=2, sublinear_tf=True)
+        from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS
+        stops = list(ENGLISH_STOP_WORDS | {"said", "mr", "mrs", "says", "year", "years", "bbc", "according", "told", "maybe", "read"})
+        vec = TfidfVectorizer(stop_words=stops, max_features=8000, min_df=2, sublinear_tf=True)
         X = vec.fit_transform(df[text_col].astype(str))
         vocab = vec.get_feature_names_out()
         out = {}

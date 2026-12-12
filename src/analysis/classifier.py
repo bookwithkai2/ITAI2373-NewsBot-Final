@@ -138,7 +138,8 @@ class AdvancedNewsClassifier:
         """Accuracy of each ensemble member, to show what the ensemble adds."""
         X = self._vectorize(texts)
         y = np.asarray(labels)
-        scores = {name: float(accuracy_score(y, est.predict(X)))
+        decode = self.ensemble.le_.inverse_transform  # members are trained on encoded labels
+        scores = {name: float(accuracy_score(y, decode(est.predict(X))))
                   for name, est in zip([n for n, _ in self.ensemble.estimators], self.ensemble.estimators_)}
         scores["ensemble"] = float(accuracy_score(y, self.ensemble.predict(X)))
         return scores
